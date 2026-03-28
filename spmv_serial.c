@@ -102,22 +102,52 @@ int verify(int M, double *y, double *ygold)
     return 1;
 }
 
-/* TODO: Student implements CSR builder. Provide row_ptr, col_idx, vals_csr arrays. */
 void build_csr(int M, int N, int nnz, int *rows, int *cols, double *vals,
                int **row_ptr, int **col_idx, double **vals_csr)
 {
-    fprintf(stderr, "[STUDENT] build_csr() not implemented — fill this in.\n");
     *row_ptr = calloc(M + 1, sizeof(int));
     *col_idx = malloc(sizeof(int) * nnz);
     *vals_csr = malloc(sizeof(double) * nnz);
+
+    int *row_count = malloc(sizeof(int) * M);
+    memset(row_count, 0, sizeof(int) * M);
+
+    for (int i = 0; i < nnz; i++)
+    {
+        row_count[rows[i]]++;
+    }
+
+    (*row_ptr)[0] = 0;
+    for (int i = 1; i <= M; i++)
+    {
+        (*row_ptr)[i] = (*row_ptr)[i - 1] + row_count[i - 1];
+    }
+
+    memset(row_count, 0, sizeof(int) * M);
+
+    for (int i = 0; i < nnz; i++)
+    {
+        int row = rows[i];
+        int pos = (*row_ptr)[row] + row_count[row];
+        (*col_idx)[pos] = cols[i];
+        (*vals_csr)[pos] = vals[i];
+        row_count[row]++;
+    }
+    free(row_count);
 }
 
-/* TODO: Student implements serial CSR SpMV (y = A*x). Current stub zeroes y. */
 void spmv_csr_serial(int M, int *row_ptr, int *col_idx, double *vals_csr, double *x, double *y)
 {
-    fprintf(stderr, "[STUDENT] spmv_csr_serial() not implemented — fill this in.\n");
+    memset(y, 0, sizeof(double) * M);
     for (int i = 0; i < M; i++)
-        y[i] = 0.0;
+    {
+        int start = row_ptr[i];
+        int end = row_ptr[i + 1];
+        for (int j = start; j < end; j++)
+        {
+            y[i] += vals_csr[j] * x[col_idx[j]];
+        }
+    }
 }
 
 int main(int argc, char **argv)
