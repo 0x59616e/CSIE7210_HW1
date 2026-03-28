@@ -137,18 +137,21 @@ void build_csr(int M, int N, int nnz, int *rows, int *cols, double *vals,
     free(row_count);
 }
 
-/* TODO: Student implements OpenMP-parallel CSR SpMV. Current stub zeroes y. */
 void spmv_csr_openmp(int M, int *row_ptr, int *col_idx, double *vals_csr, double *x, double *y)
 {
     memset(y, 0, sizeof(double) * M);
+#pragma omp parallel for schedule(guided, 32) default(none) \
+    shared(M, row_ptr, col_idx, vals_csr, x, y)
     for (int i = 0; i < M; i++)
     {
+        double sum = 0.0;
         int start = row_ptr[i];
         int end = row_ptr[i + 1];
         for (int j = start; j < end; j++)
         {
-            y[i] += vals_csr[j] * x[col_idx[j]];
+            sum += vals_csr[j] * x[col_idx[j]];
         }
+        y[i] = sum;
     }
 }
 
